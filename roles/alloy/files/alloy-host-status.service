@@ -1,0 +1,10 @@
+[Unit]
+Description=Publish pending reboot indicators to Alloy
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/alloy-host-status
+ExecStart=/usr/local/sbin/alloy-host-status ${DIRECTORY}
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true

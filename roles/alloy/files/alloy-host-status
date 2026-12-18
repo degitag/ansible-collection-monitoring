@@ -1,0 +1,32 @@
+#!/usr/bin/python3
+"""Publish current Debian reboot markers without leaking untrusted strings."""
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import time
+
+
+def metrics(root, now):
+    marker = root / 'reboot-required'
+    packages = root / 'reboot-required.pkgs'
+    required = marker.exists()
+    lines = ['linux_reboot_required %d' % required,
+             'linux_reboot_check_timestamp_seconds %d' % now,
+             'linux_reboot_required_since_seconds %d' % (marker.stat().st_mtime if required else 0)]
+    if required:
+        names = packages.read_text(errors='replace').splitlines() if packages.exists() else []
+        valid = {name for name in names if re.fullmatch(r'[a-z0-9][a-z0-9+.:-]{0,127}', name)}
+        for name in sorted(valid or {'unknown'})[:64]:
+            lines.append('linux_reboot_package_info{package="%s"} 1' % name)
+    return '\n'.join(lines) + '\n'
+
+
+if __name__ == '__main__':
+    dest = Path(sys.argv[1])
+    data = metrics(Path('/run'), time.time())
+    with tempfile.NamedTemporaryFile(dir=dest, delete=False) as tmp:
+        tmp.write(data.encode())
+        os.fchmod(tmp.fileno(), 0o644)
+    os.replace(tmp.name, dest / 'linux_reboot.prom')

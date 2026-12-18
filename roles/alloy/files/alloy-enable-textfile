@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""Add textfile to the existing host exporter, keeping the remote pipeline intact."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+
+def render(config, directory):
+    if not re.fullmatch('/var/lib/[a-zA-Z0-9_/-]+', directory):
+        raise ValueError('invalid metrics directory')
+    matches = list(re.finditer(r'^prometheus\.exporter\.unix "(?:host|linux|local)" \{[ \t]*$', config, re.M))
+    if len(matches) != 1:
+        raise ValueError('require exactly one primary host exporter')
+    pos = matches[0].end()
+    block = config[pos:config.index('\n}', pos)]
+    if re.search(r'\btextfile\s*\{', block):
+        if not re.search(r'\btextfile\s*\{\s*directory\s*=\s*"' + re.escape(directory) + '"', block):
+            raise ValueError('existing collector uses another directory')
+        return config
+    return config[:pos] + '\n  textfile {\n    directory = "' + directory + '"\n  }' + config[pos:]
+
+
+def apply(path, directory):
+    stat = path.stat()
+    original = path.read_text()
+    new = render(original, directory)
+    if new == original:
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        candidate = Path(tmp) / 'config.alloy'
+        candidate.write_text(new)
+        os.chown(candidate, stat.st_uid, stat.st_gid)
+        os.chmod(candidate, stat.st_mode & 0o777)
+        subprocess.run(['alloy', 'validate', str(candidate)], check=True, capture_output=True)
+        backup = Path(tmp) / 'before'
+        os.link(path, backup)
+        os.replace(candidate, path)
+        try:
+            subprocess.run(['systemctl', 'reload', 'alloy'], check=True)
+            subprocess.run(['systemctl', 'is-active', '--quiet', 'alloy'], check=True)
+        except subprocess.CalledProcessError:
+            os.replace(backup, path)
+            subprocess.run(['systemctl', 'reload', 'alloy'], check=True)
+            raise
+    print('changed')
+
+
+if __name__ == '__main__':
+    apply(Path(sys.argv[1]), sys.argv[2])

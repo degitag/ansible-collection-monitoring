@@ -6,11 +6,17 @@
     - ansible_facts.distribution_major_version == '13'
     - alloy_linux_metrics_textfile_directory is match('^/var/lib/[a-zA-Z0-9_/-]+$')
 
+- name: Inspect existing shared textfile directory
+  ansible.builtin.stat:
+    path: '{{ alloy_linux_metrics_textfile_directory }}'
+  register: alloy_metrics_dir
+
 - name: Prepare textfile path
   ansible.builtin.file:
     path: '{{ alloy_linux_metrics_textfile_directory }}'
     state: directory
     mode: '0755'
+  when: not alloy_metrics_dir.stat.exists
 
 - name: Install host status collector and timer
   ansible.builtin.copy:

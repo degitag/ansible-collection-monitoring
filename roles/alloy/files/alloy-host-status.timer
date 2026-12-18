@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh pending reboot indicators every minute
+[Timer]
+OnCalendar=*-*-* *:*:00
+RandomizedDelaySec=5s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

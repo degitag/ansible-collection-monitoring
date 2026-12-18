@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 - 2026-12-18
+
+- Add opt-in host status collection and validated textfile integration for Debian 13 Alloy pipelines.
+
 ## 2.0.0
 
 - Rename the collection and sibling references to `degitag`; preserve historical validation evidence.

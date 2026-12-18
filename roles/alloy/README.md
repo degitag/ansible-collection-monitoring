@@ -16,7 +16,7 @@ Facts are collected at entry only when the required platform facts are missing.
 family, distribution and release variables from `vars/platform/` in that order.
 Public inputs belong in `defaults/main.yml`; platform internals belong in `vars/`.
 
-Owned exclusively by degitag.monitoring. Optional firewall rules delegate to degitag.infrastructure.firewall. Configure only one telemetry agent for each metric source.
+Owned exclusively by degitag.monitoring. Optional firewall rules delegate to degitag.infrastructure.firewall. Configure only one telemetry agent for each metric source. On Debian 13 use tasks_from host_status with alloy_linux_metrics_textfile_directory to retrofit the existing Unix exporter, validate and reload Alloy, and collect reboot markers every minute. The timer never requests a reboot. To retire, disable alloy-host-status.timer and remove its units, defaults, script and linux_reboot.prom. Preserve other textfile producers.
 
 ## Role Variables
 

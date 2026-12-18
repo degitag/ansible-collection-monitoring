@@ -68,5 +68,5 @@ role_argument_overrides:
       choices:
       - 1.8.2
 role_notes:
-  alloy: Owned exclusively by degitag.monitoring. Optional firewall rules delegate to degitag.infrastructure.firewall. Configure only one telemetry agent for each metric source.
+  alloy: Owned exclusively by degitag.monitoring. Optional firewall rules delegate to degitag.infrastructure.firewall. Configure only one telemetry agent for each metric source. On Debian 13 use tasks_from host_status with alloy_linux_metrics_textfile_directory to retrofit the existing Unix exporter, validate and reload Alloy, and collect reboot markers every minute. The timer never requests a reboot. To retire, disable alloy-host-status.timer and remove its units, defaults, script and linux_reboot.prom. Preserve other textfile producers.
   node_exporter: Owned exclusively by degitag.monitoring. Optional firewall rules delegate to degitag.infrastructure.firewall. Configure only one telemetry agent for each metric source.
